@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade Visión IA — Piedra, Papel o Tijera</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f2e9;
+      --dot: #d6cfc0;
+      --card: #ffffff;
+      --ink: #121212;
+      --muted: #5c5852;
+      --shadow: 5px 5px 0px #121212;
+      --shadow-sm: 3px 3px 0px #121212;
+      --piedra: #ff5e3a;
+      --papel: #ffc82c;
+      --tijera: #3b6eff;
+      --nada: #9aa0a6;
+      --win: #16a34a;
+      --lose: #dc2626;
+      --draw: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1.35px, transparent 1.35px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 24px 18px 48px;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Pantalla de acceso / login */
+    .login-wrap {
+      max-width: 520px;
+      margin: 32px auto 0;
+    }
+
+    .login-card {
+      background: var(--card);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      padding: 26px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-title {
+      font-size: clamp(1.7rem, 3.8vw, 2.35rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .login-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .field-label {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .input-text {
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #fcfaf5;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 11px 14px;
+      outline: none;
+    }
+
+    .input-text:focus {
+      background: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .avatar-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      background: #fcfaf5;
+      font-size: 1.45rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .avatar-btn.selected {
+      background: var(--papel);
+      transform: translate(-1px, -1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .login-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .login-actions .btn {
+      flex: 1;
+      text-align: center;
+    }
+
+    .player-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Top bar */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: var(--card);
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 12px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4.4vw, 3.1rem);
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+
+    h1 .badge-highlight {
+      display: inline-block;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 2px 12px 6px;
+      border-radius: 8px;
+      margin-left: 4px;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mode-switch {
+      display: flex;
+      background: var(--card);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      color: var(--ink);
+      transition: background 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 11px 18px;
+      cursor: pointer;
+      background: var(--papel);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--tijera);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: var(--card);
+      padding: 9px 13px;
+      font-size: 13px;
+    }
+
+    /* Main grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Camera card */
+    .cam-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--lose);
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #9ca3af;
+    }
+
+    .live-badge.active .live-dot {
+      background: var(--lose);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22);
+      animation: pulse 1.3s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+    }
+
+    .cam-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #18181b;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #webcam-container canvas {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cam-placeholder {
+      text-align: center;
+      color: #d4d4d8;
+      padding: 20px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .reticle {
+      position: absolute;
+      inset: 14px;
+      pointer-events: none;
+      border: 2px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      transition: border-color 0.2s ease;
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 18, 18, 0.72);
+      color: #fff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .countdown-overlay.show {
+      display: flex;
+    }
+
+    .countdown-num {
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--papel);
+      text-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .countdown-sub {
+      margin-top: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #f4f4f5;
+    }
+
+    .cam-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Hero detection card */
+    .hero-detection {
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 18px 20px;
+      background: #fafafa;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: background 0.2s ease, color 0.2s ease;
+      margin-bottom: 18px;
+    }
+
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hero-emoji {
+      width: 66px;
+      height: 66px;
+      border-radius: 14px;
+      border: 2.5px solid var(--ink);
+      background: var(--card);
+      display: grid;
+      place-items: center;
+      font-size: 2.1rem;
+      flex-shrink: 0;
+    }
+
+    .hero-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.8;
+    }
+
+    .hero-label {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .hero-conf {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .conf-bar-wrap {
+      width: 120px;
+      height: 12px;
+      background: rgba(18, 18, 18, 0.14);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .conf-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--ink);
+      transition: width 0.12s linear;
+    }
+
+    /* Class cards */
+    .classes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .class-card {
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--card);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, background 0.18s ease;
+    }
+
+    .class-card.top-class {
+      transform: translateY(-3px);
+    }
+
+    .class-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.4rem;
+      margin-bottom: 8px;
+    }
+
+    .class-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .class-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .mini-track {
+      height: 8px;
+      background: #ece8df;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .mini-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.12s linear;
+    }
+
+    /* Duel mode */
+    .duel-box {
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 16px;
+      background: #fcfaf5;
+    }
+
+    .duel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .duel-title {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .scoreboard {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .score-item {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .score-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .score-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .arena-vs {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .fighter-pick {
+      font-size: 2.2rem;
+      line-height: 1.1;
+    }
+
+    .fighter-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .vs-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      background: var(--ink);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .round-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+      background: #f3f4f6;
+      margin-bottom: 12px;
+    }
+
+    .round-banner.win { background: #dcfce7; color: #14532d; }
+    .round-banner.lose { background: #fee2e2; color: #7f1d1d; }
+    .round-banner.draw { background: #fef3c7; color: #78350f; }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+
+    .hist-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1.5px solid var(--ink);
+      background: var(--card);
+    }
+
+    .telemetry {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px dashed #d6cfc0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .telemetry code {
+      background: var(--ink);
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Vista 1: Login de jugador antes de iniciar el juego -->
+  <section id="login-screen" class="login-wrap">
+    <div class="login-card">
+      <div class="pill-tag">SENATI · TALLER ML + TENSORFLOW.JS · ACCESO JUGADOR</div>
+      <h2 class="login-title">Registro Rápido de Jugador</h2>
+      <p class="login-desc">
+        Ingresa tu nombre o apodo para registrar tu marcador en la arena de gestos y luego iniciar la cámara y el modelo.
+      </p>
+
+      <form id="login-form">
+        <div class="field-group">
+          <label class="field-label" for="player-name">Nombre o apodo</label>
+          <input
+            id="player-name"
+            class="input-text"
+            type="text"
+            maxlength="24"
+            placeholder="Ej. Jazmin o Jugador 1"
+            required
+          />
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Elige tu avatar</span>
+          <div class="avatar-row" id="avatar-row">
+            <button type="button" class="avatar-btn selected" data-avatar="🦊">🦊</button>
+            <button type="button" class="avatar-btn" data-avatar="⚡">⚡</button>
+            <button type="button" class="avatar-btn" data-avatar="🎮">🎮</button>
+            <button type="button" class="avatar-btn" data-avatar="🦾">🦾</button>
+            <button type="button" class="avatar-btn" data-avatar="🌟">🌟</button>
+          </div>
+        </div>
+
+        <div class="login-actions">
+          <button type="submit" class="btn btn-primary">Entrar al Juego →</button>
+          <button type="button" id="btn-guest" class="btn btn-ghost">Entrar como Invitado</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Vista 2: Juego / Detector con TensorFlow.js -->
+  <div id="game-screen" class="app" style="display: none;">
+    <header>
+      <div>
+        <div class="pill-tag">SENATI · TALLER ML + TENSORFLOW.JS · ARENA INTERACTIVA</div>
+        <h1>
+          Gestos en Tiempo Real con
+          <span class="badge-highlight">TensorFlow.js</span>
+        </h1>
+      </div>
+
+      <div class="header-controls">
+        <div class="player-chip" id="player-badge">🦊 Jugador</div>
+        <button id="btn-switch-player" class="btn btn-ghost" type="button" title="Cambiar jugador">Cambiar</button>
+        <div class="mode-switch" role="tablist" aria-label="Modo de aplicación">
+          <button id="tab-duel" class="mode-btn active" type="button">Modo Duelo IA</button>
+          <button id="tab-detector" class="mode-btn" type="button">Detector Libre</button>
+        </div>
+        <button id="btn-sound" class="btn btn-ghost" type="button" title="Activar o silenciar voz">🔊 Voz ON</button>
+        <button id="btn-start" class="btn btn-primary" type="button" onclick="iniciar()">▶ Iniciar Cámara y Modelo</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Columna izquierda: Cámara -->
+      <section class="panel">
+        <div class="cam-top">
+          <span id="live-indicator" class="live-badge">
+            <span class="live-dot"></span>
+            <span id="live-text">ESPERANDO CÁMARA</span>
+          </span>
+          <span id="latency-readout">-- ms</span>
+        </div>
+
+        <div class="cam-frame" id="cam-frame">
+          <div class="cam-placeholder" id="cam-placeholder">
+            Haz clic en <strong>“Iniciar Cámara y Modelo”</strong> para cargar <code>./my_model/</code> y activar tu webcam.
+          </div>
+          <div id="webcam-container"></div>
+          <div class="reticle" id="reticle"></div>
+
+          <div class="countdown-overlay" id="countdown-overlay">
+            <div class="countdown-num" id="countdown-num">3</div>
+            <div class="countdown-sub" id="countdown-sub">Prepara tu Piedra, Papel o Tijera...</div>
+          </div>
+        </div>
+
+        <div class="cam-footer">
+          <span>Procesamiento local en navegador</span>
+          <span id="fps-readout">0 FPS</span>
+        </div>
+      </section>
+
+      <!-- Columna derecha: Predicción + Arena / Detector -->
+      <section class="panel">
+        <div class="hero-detection" id="hero-card">
+          <div class="hero-left">
+            <div class="hero-emoji" id="hero-emoji">🤖</div>
+            <div>
+              <div class="hero-kicker">Predicción dominante</div>
+              <div class="hero-label" id="hero-label">Sin iniciar</div>
+              <div class="hero-conf" id="hero-conf">0.0% de confianza</div>
+            </div>
+          </div>
+          <div>
+            <div class="conf-bar-wrap">
+              <div class="conf-bar-fill" id="hero-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjetas dinámicas según clases del modelo -->
+        <div class="classes-grid" id="classes-grid"></div>
+
+        <!-- Modo Duelo contra la IA -->
+        <div class="duel-box" id="duel-section">
+          <div class="duel-header">
+            <div class="duel-title">⚔️ Duelo Relámpago contra la IA</div>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-play-round" class="btn" type="button" disabled>Jugar Ronda (3s)</button>
+              <button id="btn-reset-score" class="btn btn-ghost" type="button">Reiniciar</button>
+            </div>
+          </div>
+
+          <div class="scoreboard">
+            <div class="score-item">
+              <div class="score-val" id="score-user">0</div>
+              <div class="score-lbl" id="score-user-lbl">Tú</div>
+            </div>
+            <div class="score-item">
+              <div class="score-val" id="score-ai">0</div>
+              <div class="score-lbl">IA</div>
+            </div>
+            <div class="score-item">
+              <div class="score-val" id="score-streak">0</div>
+              <div class="score-lbl">Racha</div>
+            </div>
+            <div class="score-item">
+              <div class="score-val" id="score-avg-conf">--%</div>
+              <div class="score-lbl">Conf. Prom.</div>
+            </div>
+          </div>
+
+          <div class="arena-vs">
+            <div>
+              <div class="fighter-pick" id="user-pick-emoji">❔</div>
+              <div class="fighter-label" id="user-pick-text">Tu gesto</div>
+            </div>
+            <div class="vs-badge">VS</div>
+            <div>
+              <div class="fighter-pick" id="ai-pick-emoji">🤖</div>
+              <div class="fighter-label" id="ai-pick-text">Elección IA</div>
+            </div>
+          </div>
+
+          <div class="round-banner" id="round-banner">
+            Inicia la cámara y presiona <strong>“Jugar Ronda (3s)”</strong> para retar a la IA.
+          </div>
+
+          <div class="history-list" id="history-list"></div>
+        </div>
+
+        <div class="telemetry">
+          <span>Modelo: <code>./my_model/</code></span>
+          <span id="classes-count-readout">Clases: --</span>
+          <span>Privacidad: 100% local</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Librerías oficiales de TensorFlow.js y Teachable Machine -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <script>
+    const URL_MODELO = "./my_model/";
+    let model, webcam, maxPredictions;
+    let isRunning = false;
+    let soundEnabled = true;
+
+    // Estado del jugador
+    let playerName = "Jugador";
+    let playerAvatar = "🦊";
+
+    // Estado del duelo
+    let mode = "duel"; // "duel" | "detector"
+    let isCountingDown = false;
+    let userWins = 0;
+    let aiWins = 0;
+    let streak = 0;
+    let confSamples = [];
+    let latestPredictions = [];
+    let lastFrameTime = performance.now();
+    let audioCtx = null;
+
+    // Estado de voz y estabilidad del gesto
+    let lastSpokenText = "";
+    let lastSpokenTime = 0;
+    let candidateMove = "nada";
+    let candidateSince = 0;
+    const HOLD_MS_TO_SPEAK = 450;
+    const MIN_CONF_TO_SPEAK = 0.82;
+
+    const META_MAP = {
+      piedra: { emoji: "✊", color: "#ff5e3a", soft: "#fff1ed", label: "Piedra" },
+      papel:  { emoji: "🖐️", color: "#ffc82c", soft: "#fffbeb", label: "Papel" },
+      tijera: { emoji: "✌️", color: "#3b6eff", soft: "#eff6ff", label: "Tijera" },
+      nada:   { emoji: "🫧", color: "#9aa0a6", soft: "#f3f4f6", label: "Nada" }
+    };
+
+    // Lógica de pantalla de login
+    const avatarBtns = document.querySelectorAll(".avatar-btn");
+    avatarBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        avatarBtns.forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        playerAvatar = btn.dataset.avatar || "🦊";
+      });
+    });
+
+    function enterGame(nameText) {
+      playerName = (nameText || "Invitado").trim() || "Invitado";
+      document.getElementById("player-badge").textContent = `${playerAvatar} ${playerName}`;
+      document.getElementById("score-user-lbl").textContent = playerName;
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("game-screen").style.display = "block";
+      if (soundEnabled) {
+        hablar(`Hola ${playerName}`, { force: true });
+      }
+    }
+
+    document.getElementById("login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("player-name").value;
+      enterGame(val);
+    });
+
+    document.getElementById("btn-guest").addEventListener("click", () => {
+      enterGame("Invitado");
+    });
+
+    document.getElementById("btn-switch-player").addEventListener("click", () => {
+      candidateMove = "nada";
+      candidateSince = 0;
+      lastSpokenText = "";
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.getElementById("game-screen").style.display = "none";
+      document.getElementById("login-screen").style.display = "block";
+      document.getElementById("player-name").focus();
+    });
+
+    function getStyleForClass(className) {
+      const key = (className || "").toLowerCase().trim();
+      if (META_MAP[key]) return META_MAP[key];
+      return { emoji: "✨", color: "#121212", soft: "#f4f4f5", label: className };
+    }
+
+    function playTone(freq = 520, duration = 0.11, type = "triangle") {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function hablar(texto, { force = false, cooldownMs = 3000 } = {}) {
+      if (!soundEnabled || !texto) return;
+      if (!("speechSynthesis" in window)) return;
+
+      const now = Date.now();
+      if (!force && texto === lastSpokenText && now - lastSpokenTime < cooldownMs) {
+        return;
+      }
+
+      lastSpokenText = texto;
+      lastSpokenTime = now;
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(texto);
+        utter.lang = "es-PE";
+        const voices = window.speechSynthesis.getVoices();
+        const esVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("es"));
+        if (esVoice) utter.voice = esVoice;
+        utter.rate = 1.05;
+        utter.pitch = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    // Cambio de modo
+    const tabDuel = document.getElementById("tab-duel");
+    const tabDetector = document.getElementById("tab-detector");
+    const duelSection = document.getElementById("duel-section");
+
+    tabDuel.addEventListener("click", () => {
+      mode = "duel";
+      tabDuel.classList.add("active");
+      tabDetector.classList.remove("active");
+      duelSection.style.display = "block";
+    });
+
+    tabDetector.addEventListener("click", () => {
+      mode = "detector";
+      tabDetector.classList.add("active");
+      tabDuel.classList.remove("active");
+      duelSection.style.display = "none";
+    });
+
+    document.getElementById("btn-sound").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔊 Voz ON" : "🔇 Voz OFF";
+      if (!soundEnabled) {
+        candidateMove = "nada";
+        candidateSince = 0;
+        lastSpokenText = "";
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      } else {
+        hablar("Voz activada", { force: true });
+      }
+    });
+
+    document.getElementById("btn-reset-score").addEventListener("click", () => {
+      userWins = 0;
+      aiWins = 0;
+      streak = 0;
+      confSamples = [];
+      lastSpokenText = "";
+      candidateMove = "nada";
+      candidateSince = 0;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.getElementById("score-user").textContent = "0";
+      document.getElementById("score-ai").textContent = "0";
+      document.getElementById("score-streak").textContent = "0";
+      document.getElementById("score-avg-conf").textContent = "--%";
+      document.getElementById("user-pick-emoji").textContent = "❔";
+      document.getElementById("user-pick-text").textContent = "Tu gesto";
+      document.getElementById("ai-pick-emoji").textContent = "🤖";
+      document.getElementById("ai-pick-text").textContent = "Elección IA";
+      document.getElementById("history-list").innerHTML = "";
+      setBanner("Marcador reiniciado. ¡Listos para una nueva ronda!", "");
+    });
+
+    function setBanner(html, typeClass) {
+      const el = document.getElementById("round-banner");
+      el.className = "round-banner" + (typeClass ? ` ${typeClass}` : "");
+      el.innerHTML = html;
+    }
+
+    async function iniciar() {
+      if (isRunning) return;
+      const btnStart = document.getElementById("btn-start");
+      btnStart.disabled = true;
+      btnStart.textContent = "Cargando modelo...";
+
+      try {
+        const modelURL = URL_MODELO + "model.json";
+        const metadataURL = URL_MODELO + "metadata.json";
+
+        model = await tmImage.load(modelURL, metadataURL);
+        maxPredictions = model.getTotalClasses();
+        document.getElementById("classes-count-readout").textContent = `Clases: ${maxPredictions}`;
+
+        const flip = true;
+        webcam = new tmImage.Webcam(360, 360, flip);
+        await webcam.setup();
+        await webcam.play();
+
+        document.getElementById("cam-placeholder").style.display = "none";
+        const wc = document.getElementById("webcam-container");
+        wc.innerHTML = "";
+        wc.appendChild(webcam.canvas);
+
+        buildClassCards(model.getClassLabels());
+
+        isRunning = true;
+        btnStart.textContent = "✔ Cámara Activa";
+        document.getElementById("btn-play-round").disabled = false;
+        document.getElementById("live-indicator").classList.add("active");
+        document.getElementById("live-text").textContent = "EN VIVO";
+
+        playTone(587, 0.1, "triangle");
+        window.requestAnimationFrame(loop);
+      } catch (err) {
+        console.error(err);
+        btnStart.disabled = false;
+        btnStart.textContent = "▶ Reintentar";
+        alert(
+          "No se pudo cargar el modelo o la cámara.\n" +
+          "1) Verifica que uses Live Server o servidor local (no doble clic al archivo).\n" +
+          "2) Revisa que existan model.json, metadata.json y weights.bin dentro de ./my_model/."
+        );
+      }
+    }
+
+    function buildClassCards(labels) {
+      const grid = document.getElementById("classes-grid");
+      grid.innerHTML = "";
+      labels.forEach((name, idx) => {
+        const meta = getStyleForClass(name);
+        const card = document.createElement("div");
+        card.className = "class-card";
+        card.id = `class-card-${idx}`;
+        card.innerHTML = `
+          <div class="class-top-row">
+            <span>${meta.emoji}</span>
+            <span class="class-pct" id="class-pct-${idx}">0.0%</span>
+          </div>
+          <div class="class-name">${meta.label}</div>
+          <div class="mini-track">
+            <div class="mini-fill" id="class-bar-${idx}" style="background:${meta.color}"></div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function loop() {
+      if (!isRunning) return;
+      webcam.update();
+      await predecir();
+
+      const now = performance.now();
+      const dt = now - lastFrameTime;
+      lastFrameTime = now;
+      if (dt > 0) {
+        const fps = Math.min(60, Math.round(1000 / dt));
+        document.getElementById("fps-readout").textContent = `${fps} FPS`;
+      }
+
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predecir() {
+      const t0 = performance.now();
+      const predicciones = await model.predict(webcam.canvas);
+      const elapsed = Math.round(performance.now() - t0);
+      document.getElementById("latency-readout").textContent = `${elapsed} ms`;
+
+      latestPredictions = predicciones;
+
+      let bestIdx = 0;
+      for (let i = 0; i < predicciones.length; i++) {
+        const pctNum = predicciones[i].probability * 100;
+        const pctStr = pctNum.toFixed(1);
+
+        const pctEl = document.getElementById(`class-pct-${i}`);
+        const barEl = document.getElementById(`class-bar-${i}`);
+        const cardEl = document.getElementById(`class-card-${i}`);
+
+        if (pctEl) pctEl.textContent = `${pctStr}%`;
+        if (barEl) barEl.style.width = `${Math.min(100, pctNum)}%`;
+        if (cardEl) cardEl.classList.remove("top-class");
+
+        if (predicciones[i].probability > predicciones[bestIdx].probability) {
+          bestIdx = i;
+        }
+      }
+
+      const winner = predicciones[bestIdx];
+      const meta = getStyleForClass(winner.className);
+      const bestPct = (winner.probability * 100).toFixed(1);
+
+      const topCard = document.getElementById(`class-card-${bestIdx}`);
+      if (topCard) {
+        topCard.classList.add("top-class");
+      }
+
+      const heroCard = document.getElementById("hero-card");
+      heroCard.style.background = meta.soft;
+      document.getElementById("hero-emoji").textContent = meta.emoji;
+      document.getElementById("hero-label").textContent = meta.label;
+      document.getElementById("hero-conf").textContent = `${bestPct}% de confianza`;
+      document.getElementById("hero-bar").style.width = `${Math.min(100, winner.probability * 100)}%`;
+      document.getElementById("hero-bar").style.background = meta.color;
+      document.getElementById("reticle").style.borderColor = meta.color;
+
+      const moveKey = normalizeMove(winner.className);
+      const isValidGesture =
+        !isCountingDown &&
+        (moveKey === "piedra" || moveKey === "papel" || moveKey === "tijera") &&
+        winner.probability >= MIN_CONF_TO_SPEAK;
+
+      if (!isValidGesture) {
+        candidateMove = "nada";
+        candidateSince = 0;
+        lastSpokenText = "";
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+      } else {
+        const now = Date.now();
+        if (candidateMove !== moveKey) {
+          candidateMove = moveKey;
+          candidateSince = now;
+        } else if (now - candidateSince >= HOLD_MS_TO_SPEAK) {
+          hablar(meta.label, { force: false, cooldownMs: 3000 });
+        }
+      }
+    }
+
+    // Lógica de ronda en Modo Duelo
+    document.getElementById("btn-play-round").addEventListener("click", async () => {
+      if (!isRunning || isCountingDown) return;
+      isCountingDown = true;
+
+      const btnPlay = document.getElementById("btn-play-round");
+      btnPlay.disabled = true;
+
+      const overlay = document.getElementById("countdown-overlay");
+      const numEl = document.getElementById("countdown-num");
+      const subEl = document.getElementById("countdown-sub");
+      overlay.classList.add("show");
+
+      const steps = ["3", "2", "1"];
+      for (const s of steps) {
+        numEl.textContent = s;
+        subEl.textContent = "Prepara tu gesto frente a la cámara...";
+        playTone(440, 0.08, "sine");
+        await sleep(650);
+      }
+
+      numEl.textContent = "¡YA!";
+      subEl.textContent = "Capturando tu gesto...";
+      playTone(880, 0.14, "triangle");
+      await sleep(350);
+
+      overlay.classList.remove("show");
+      evaluateRound();
+
+      isCountingDown = false;
+      btnPlay.disabled = false;
+    });
+
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    function normalizeMove(className) {
+      const k = (className || "").toLowerCase().trim();
+      if (k.includes("piedra")) return "piedra";
+      if (k.includes("papel")) return "papel";
+      if (k.includes("tijera")) return "tijera";
+      return "nada";
+    }
+
+    function decideWinner(userMove, aiMove) {
+      if (userMove === aiMove) return "draw";
+      if (
+        (userMove === "piedra" && aiMove === "tijera") ||
+        (userMove === "papel" && aiMove === "piedra") ||
+        (userMove === "tijera" && aiMove === "papel")
+      ) {
+        return "win";
+      }
+      return "lose";
+    }
+
+    function evaluateRound() {
+      if (!latestPredictions.length) return;
+
+      let best = latestPredictions[0];
+      for (const p of latestPredictions) {
+        if (p.probability > best.probability) best = p;
+      }
+
+      const userMove = normalizeMove(best.className);
+      const userMeta = getStyleForClass(best.className);
+      const confPct = best.probability * 100;
+
+      document.getElementById("user-pick-emoji").textContent = userMeta.emoji;
+      document.getElementById("user-pick-text").textContent = `${userMeta.label} (${confPct.toFixed(0)}%)`;
+
+      if (userMove === "nada" || confPct < 55) {
+        setBanner(
+          "⚠️ No se detectó un gesto claro (Piedra, Papel o Tijera). Intenta acercar tu mano y repetir la ronda.",
+          "draw"
+        );
+        playTone(260, 0.15, "sawtooth");
+        return;
+      }
+
+      confSamples.push(confPct);
+      const avg = confSamples.reduce((a, b) => a + b, 0) / confSamples.length;
+      document.getElementById("score-avg-conf").textContent = `${avg.toFixed(1)}%`;
+
+      const aiMoves = ["piedra", "papel", "tijera"];
+      const aiMove = aiMoves[Math.floor(Math.random() * aiMoves.length)];
+      const aiMeta = META_MAP[aiMove];
+
+      document.getElementById("ai-pick-emoji").textContent = aiMeta.emoji;
+      document.getElementById("ai-pick-text").textContent = `IA: ${aiMeta.label}`;
+
+      const outcome = decideWinner(userMove, aiMove);
+      const chip = document.createElement("span");
+      chip.className = "hist-chip";
+
+      if (outcome === "win") {
+        userWins++;
+        streak++;
+        document.getElementById("score-user").textContent = String(userWins);
+        document.getElementById("score-streak").textContent = String(streak);
+        setBanner(`🎉 ¡Ganaste! Tu <strong>${userMeta.label}</strong> vence a <strong>${aiMeta.label}</strong>.`, "win");
+        chip.textContent = `✅ ${userMeta.emoji} vs ${aiMeta.emoji}`;
+        playTone(784, 0.16, "triangle");
+        hablar("Ganaste", { force: true });
+      } else if (outcome === "lose") {
+        aiWins++;
+        streak = 0;
+        document.getElementById("score-ai").textContent = String(aiWins);
+        document.getElementById("score-streak").textContent = "0";
+        setBanner(`🤖 Punto para la IA: <strong>${aiMeta.label}</strong> vence a tu <strong>${userMeta.label}</strong>.`, "lose");
+        chip.textContent = `❌ ${userMeta.emoji} vs ${aiMeta.emoji}`;
+        playTone(220, 0.2, "sawtooth");
+        hablar("Perdiste", { force: true });
+      } else {
+        setBanner(`🤝 Empate técnico: ambos eligieron <strong>${userMeta.label}</strong>.`, "draw");
+        chip.textContent = `➖ ${userMeta.emoji} vs ${aiMeta.emoji}`;
+        playTone(494, 0.12, "sine");
+        hablar("Empate", { force: true });
+      }
+
+      const hist = document.getElementById("history-list");
+      hist.prepend(chip);
+    }
+  </script>
+</body>
+</html>
